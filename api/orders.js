@@ -63,7 +63,7 @@ async function commitWithRetry(files, message) {
       return await commitFiles(files, message);
     } catch (err) {
       lastErr = err;
-      if (err.status !== 422 && err.status !== 409) throw err;
+      if (err.status && err.status < 500 && err.status !== 422 && err.status !== 409) throw err;
       await new Promise((r) => setTimeout(r, 250 * (i + 1)));
     }
   }
@@ -75,12 +75,12 @@ async function createOrder(req, res, body) {
   const host = req.headers.host;
   if (origin) {
     try {
-      if (new URL(origin).host !== host) return res.status(403).json({ error: 'Forbidden' });
+      if (new URL(origin).host !== host) return res.status(403).json({ error: 'origin', detail: 'origin ' + origin + ' vs host ' + host });
     } catch (_) {
-      return res.status(403).json({ error: 'Forbidden' });
+      return res.status(403).json({ error: 'origin', detail: 'bad origin' });
     }
   }
-  if (body.website) return res.status(400).json({ error: 'Invalid request' });
+  if (body.qi_extra) return res.status(400).json({ error: 'spam', detail: 'hidden field filled' });
 
   const c = body.customer || {};
   const name = clean(c.name, 80);
@@ -144,7 +144,8 @@ async function createOrder(req, res, body) {
     );
     return res.status(200).json({ ok: true, order });
   } catch (err) {
-    return res.status(500).json({ error: 'server', detail: String(err.message || err) });
+    console.error('order failed', err);
+    return res.status(500).json({ error: 'server', detail: String(err.message || err).slice(0, 300) });
   }
 }
 

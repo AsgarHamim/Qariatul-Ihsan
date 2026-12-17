@@ -650,7 +650,7 @@
           <div class="co-field full" data-f="address"><label for="coAddress" data-i18n="co.address">Full delivery address</label><textarea id="coAddress" name="address" autocomplete="street-address" maxlength="300" data-i18n-ph="co.addressPh" placeholder="House, road, area, landmark"></textarea><span class="msg"></span></div>
           <div class="co-field full" data-f="notes"><label for="coNotes"><span data-i18n="co.notes">Order notes</span> <i data-i18n="co.optional">(optional)</i></label><textarea id="coNotes" name="notes" maxlength="300"></textarea></div>
           <div class="co-pay"><div class="dot"></div><div><b data-i18n="co.cod">Cash on Delivery</b><span data-i18n="co.codSub">Pay in cash to our delivery person when your order arrives.</span></div></div>
-          <input class="co-hp" type="text" name="website" id="coHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <input class="co-hp" type="text" name="qi_extra" id="coHp" tabindex="-1" autocomplete="new-password" aria-hidden="true" readonly onfocus="this.removeAttribute('readonly')">
           <p class="co-error" id="coError"></p>
           <button class="checkout-btn co-submit" id="coSubmit" type="submit" data-i18n="co.confirm">Confirm order</button>
         </form>
@@ -1083,13 +1083,13 @@ coForm.addEventListener('submit', async (e) => {
     const res = await fetch('/api/orders', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ customer, items: lines.map(l => ({ id:String(l.p.id), qty:l.qty })), lang: currentLang, website: document.getElementById('coHp').value })
+      body: JSON.stringify({ customer, items: lines.map(l => ({ id:String(l.p.id), qty:l.qty })), lang: currentLang, qi_extra: document.getElementById('coHp').value })
     });
     const data = await res.json().catch(() => ({}));
     if(!res.ok || !data.order){
       const key = data && data.field ? data.field : 'server';
       if(['name','phone','email','city','address'].indexOf(key) > -1){ setFieldError(key); }
-      else { coError.textContent = t(key === 'items' ? 'err.items' : key === 'empty' ? 'err.empty' : 'err.server'); coError.classList.add('show'); }
+      else { coError.textContent = t(key === 'items' ? 'err.items' : key === 'empty' ? 'err.empty' : 'err.server') + (key === 'items' || key === 'empty' ? '' : ' [' + res.status + (data && data.detail ? ': ' + String(data.detail).slice(0,200) : '') + ']'); coError.classList.add('show'); }
       return;
     }
     try{ localStorage.setItem('qi-customer', JSON.stringify({ name:customer.name, phone:customer.phone, email:customer.email, city:customer.city, address:customer.address })); }catch(_){}
